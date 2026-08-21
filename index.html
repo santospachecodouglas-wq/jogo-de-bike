@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bike Rush</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="game-container">
+
+        <h1>🚴 BIKE RUSH</h1>
+
+        <div class="hud">
+            <span>🏆 Pontos: <strong id="score">0</strong></span>
+            <span>❤️ Vidas: <strong id="lives">3</strong></span>
+            <span>⚡ Velocidade: <strong id="speed">1</strong></span>
+        </div>
+
+        <canvas id="gameCanvas" width="900" height="500"></canvas>
+
+        <div id="startScreen" class="screen">
+            <h2>🚲 BIKE RUSH</h2>
+            <p>Desvie dos obstáculos e pegue as moedas!</p>
+            <p>Use <b>⬅️ ➡️</b> ou <b>A / D</b> para controlar a bike.</p>
+            <button id="startButton">COMEÇAR</button>
+        </div>
+
+        <div id="gameOverScreen" class="screen hidden">
+            <h2>💥 GAME OVER</h2>
+            <p>Sua pontuação:</p>
+            <h3 id="finalScore">0</h3>
+            <button id="restartButton">JOGAR NOVAMENTE</button>
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,584 @@
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const scoreElement = document.getElementById("score");
+const livesElement = document.getElementById("lives");
+const speedElement = document.getElementById("speed");
+
+const startScreen = document.getElementById("startScreen");
+const gameOverScreen = document.getElementById("gameOverScreen");
+
+const startButton = document.getElementById("startButton");
+const restartButton = document.getElementById("restartButton");
+
+const finalScore = document.getElementById("finalScore");
+
+let gameRunning = false;
+let score = 0;
+let lives = 3;
+let speed = 5;
+
+let keys = {};
+
+let roadOffset = 0;
+let obstacleTimer = 0;
+let coinTimer = 0;
+
+// =============================
+// BIKE
+// =============================
+
+const bike = {
+    x: 425,
+    y: 390,
+    width: 70,
+    height: 80,
+    velocity: 0,
+    acceleration: 0.7,
+    friction: 0.85,
+    maxSpeed: 8
+};
+
+// =============================
+// OBJETOS
+// =============================
+
+let obstacles = [];
+let coins = [];
+
+// =============================
+// CONTROLES
+// =============================
+
+document.addEventListener("keydown", (event) => {
+    keys[event.key.toLowerCase()] = true;
+});
+
+document.addEventListener("keyup", (event) => {
+    keys[event.key.toLowerCase()] = false;
+});
+
+// =============================
+// BOTÕES
+// =============================
+
+startButton.addEventListener("click", startGame);
+
+restartButton.addEventListener("click", startGame);
+
+// =============================
+// INICIAR
+// =============================
+
+function startGame() {
+
+    gameRunning = true;
+
+    score = 0;
+    lives = 3;
+    speed = 5;
+
+    obstacles = [];
+    coins = [];
+
+    bike.x = 415;
+
+    startScreen.classList.add("hidden");
+    gameOverScreen.classList.add("hidden");
+
+    updateHUD();
+
+    gameLoop();
+}
+
+// =============================
+// GAME OVER
+// =============================
+
+function gameOver() {
+
+    gameRunning = false;
+
+    finalScore.textContent = score;
+
+    gameOverScreen.classList.remove("hidden");
+}
+
+// =============================
+// HUD
+// =============================
+
+function updateHUD() {
+
+    scoreElement.textContent = score;
+    livesElement.textContent = lives;
+    speedElement.textContent = Math.floor(speed / 2);
+}
+
+// =============================
+// DESENHAR FUNDO
+// =============================
+
+function drawBackground() {
+
+    // Céu
+    const sky = ctx.createLinearGradient(0, 0, 0, 300);
+
+    sky.addColorStop(0, "#43c6ff");
+    sky.addColorStop(1, "#d9f7ff");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Montanhas
+    ctx.fillStyle = "#4b7f59";
+
+    ctx.beginPath();
+    ctx.moveTo(0, 260);
+    ctx.lineTo(130, 130);
+    ctx.lineTo(240, 260);
+    ctx.lineTo(360, 110);
+    ctx.lineTo(520, 260);
+    ctx.lineTo(650, 140);
+    ctx.lineTo(800, 260);
+    ctx.lineTo(900, 150);
+    ctx.lineTo(900, 500);
+    ctx.lineTo(0, 500);
+    ctx.closePath();
+
+    ctx.fill();
+
+    // Gramado
+    ctx.fillStyle = "#35a853";
+    ctx.fillRect(0, 250, canvas.width, 250);
+
+    // Estrada
+    ctx.fillStyle = "#333";
+    ctx.fillRect(200, 250, 500, 250);
+
+    // Bordas da estrada
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(195, 250, 8, 250);
+    ctx.fillRect(697, 250, 8, 250);
+
+    // Linhas da estrada
+    ctx.fillStyle = "#ffd900";
+
+    roadOffset += speed;
+
+    if (roadOffset > 80) {
+        roadOffset = 0;
+    }
+
+    for (let y = 250 - roadOffset; y < 500; y += 80) {
+        ctx.fillRect(440, y, 20, 45);
+    }
+}
+
+// =============================
+// DESENHAR BIKE
+// =============================
+
+function drawBike() {
+
+    const x = bike.x;
+    const y = bike.y;
+
+    // Rodas
+    ctx.strokeStyle = "#111";
+    ctx.lineWidth = 6;
+
+    ctx.beginPath();
+    ctx.arc(x + 15, y + 60, 15, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x + 55, y + 60, 15, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Quadro
+    ctx.strokeStyle = "#00eaff";
+    ctx.lineWidth = 5;
+
+    ctx.beginPath();
+
+    ctx.moveTo(x + 15, y + 60);
+    ctx.lineTo(x + 32, y + 30);
+
+    ctx.lineTo(x + 55, y + 60);
+
+    ctx.lineTo(x + 15, y + 60);
+
+    ctx.lineTo(x + 45, y + 60);
+
+    ctx.lineTo(x + 32, y + 30);
+
+    ctx.stroke();
+
+    // Guidão
+    ctx.beginPath();
+
+    ctx.moveTo(x + 55, y + 60);
+    ctx.lineTo(x + 60, y + 30);
+    ctx.lineTo(x + 70, y + 30);
+
+    ctx.stroke();
+
+    // Banco
+    ctx.fillStyle = "#111";
+    ctx.fillRect(x + 25, y + 22, 18, 5);
+
+    // Ciclista
+    ctx.fillStyle = "#ffcc99";
+
+    ctx.beginPath();
+    ctx.arc(x + 38, y + 8, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Capacete
+    ctx.fillStyle = "#ff3030";
+    ctx.beginPath();
+    ctx.arc(x + 38, y + 5, 10, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Corpo
+    ctx.strokeStyle = "#ff3030";
+    ctx.lineWidth = 7;
+
+    ctx.beginPath();
+
+    ctx.moveTo(x + 38, y + 18);
+    ctx.lineTo(x + 32, y + 35);
+
+    ctx.lineTo(x + 50, y + 40);
+
+    ctx.stroke();
+}
+
+// =============================
+// CRIAR OBSTÁCULO
+// =============================
+
+function createObstacle() {
+
+    const lanePositions = [280, 390, 500, 610];
+
+    const x = lanePositions[
+        Math.floor(Math.random() * lanePositions.length)
+    ];
+
+    obstacles.push({
+        x: x,
+        y: 220,
+        width: 55,
+        height: 55,
+        speed: speed
+    });
+}
+
+// =============================
+// DESENHAR OBSTÁCULOS
+// =============================
+
+function drawObstacles() {
+
+    obstacles.forEach((obstacle) => {
+
+        obstacle.y += obstacle.speed;
+
+        // Carro
+        ctx.fillStyle = "#e63946";
+
+        ctx.fillRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+
+        // Janelas
+        ctx.fillStyle = "#9be7ff";
+
+        ctx.fillRect(
+            obstacle.x + 10,
+            obstacle.y + 8,
+            15,
+            15
+        );
+
+        ctx.fillRect(
+            obstacle.x + 30,
+            obstacle.y + 8,
+            15,
+            15
+        );
+
+        // Rodas
+        ctx.fillStyle = "#111";
+
+        ctx.beginPath();
+        ctx.arc(
+            obstacle.x + 10,
+            obstacle.y + 50,
+            7,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(
+            obstacle.x + 45,
+            obstacle.y + 50,
+            7,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+    });
+
+    obstacles = obstacles.filter(
+        obstacle => obstacle.y < canvas.height + 100
+    );
+}
+
+// =============================
+// CRIAR MOEDA
+// =============================
+
+function createCoin() {
+
+    const lanePositions = [280, 390, 500, 610];
+
+    const x = lanePositions[
+        Math.floor(Math.random() * lanePositions.length)
+    ];
+
+    coins.push({
+        x: x + 20,
+        y: 200,
+        radius: 13,
+        speed: speed
+    });
+}
+
+// =============================
+// DESENHAR MOEDAS
+// =============================
+
+function drawCoins() {
+
+    coins.forEach((coin) => {
+
+        coin.y += coin.speed;
+
+        ctx.fillStyle = "#ffd700";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            coin.x,
+            coin.y,
+            coin.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.strokeStyle = "#fff3a0";
+        ctx.lineWidth = 3;
+
+        ctx.stroke();
+
+        ctx.fillStyle = "#b88600";
+        ctx.font = "bold 15px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            "$",
+            coin.x,
+            coin.y + 5
+        );
+    });
+
+    coins = coins.filter(
+        coin => coin.y < canvas.height + 50
+    );
+}
+
+// =============================
+// MOVIMENTO DA BIKE
+// =============================
+
+function updateBike() {
+
+    if (keys["arrowleft"] || keys["a"]) {
+
+        bike.velocity -= bike.acceleration;
+    }
+
+    if (keys["arrowright"] || keys["d"]) {
+
+        bike.velocity += bike.acceleration;
+    }
+
+    bike.velocity *= bike.friction;
+
+    if (bike.velocity > bike.maxSpeed) {
+        bike.velocity = bike.maxSpeed;
+    }
+
+    if (bike.velocity < -bike.maxSpeed) {
+        bike.velocity = -bike.maxSpeed;
+    }
+
+    bike.x += bike.velocity;
+
+    // Limites da estrada
+    if (bike.x < 220) {
+        bike.x = 220;
+        bike.velocity = 0;
+    }
+
+    if (bike.x > 630) {
+        bike.x = 630;
+        bike.velocity = 0;
+    }
+}
+
+// =============================
+// COLISÃO
+// =============================
+
+function collision(a, b) {
+
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+}
+
+// =============================
+// VERIFICAR COLISÕES
+// =============================
+
+function checkCollisions() {
+
+    // Obstáculos
+    obstacles.forEach((obstacle, index) => {
+
+        if (collision(bike, obstacle)) {
+
+            obstacles.splice(index, 1);
+
+            lives--;
+
+            bike.x = 415;
+
+            updateHUD();
+
+            if (lives <= 0) {
+                gameOver();
+            }
+        }
+    });
+
+    // Moedas
+    coins.forEach((coin, index) => {
+
+        const dx = bike.x + 35 - coin.x;
+        const dy = bike.y + 40 - coin.y;
+
+        const distance = Math.sqrt(
+            dx * dx + dy * dy
+        );
+
+        if (distance < 35) {
+
+            coins.splice(index, 1);
+
+            score += 10;
+
+            updateHUD();
+        }
+    });
+}
+
+// =============================
+// AUMENTAR DIFICULDADE
+// =============================
+
+function increaseDifficulty() {
+
+    if (score > 0 && score % 100 === 0) {
+
+        speed += 0.02;
+
+        if (speed > 12) {
+            speed = 12;
+        }
+    }
+}
+
+// =============================
+// GAME LOOP
+// =============================
+
+function gameLoop() {
+
+    if (!gameRunning) {
+        return;
+    }
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    drawBackground();
+
+    updateBike();
+
+    obstacleTimer++;
+
+    coinTimer++;
+
+    if (obstacleTimer > 70) {
+
+        createObstacle();
+
+        obstacleTimer = 0;
+    }
+
+    if (coinTimer > 100) {
+
+        createCoin();
+
+        coinTimer = 0;
+    }
+
+    drawObstacles();
+
+    drawCoins();
+
+    drawBike();
+
+    checkCollisions();
+
+    increaseDifficulty();
+
+    // Pontuação automática
+    if (Math.random() < 0.02) {
+
+        score++;
+
+        updateHUD();
+    }
+
+    requestAnimationFrame(gameLoop);
+}
